@@ -1,0 +1,1284 @@
+\documentclass[11pt,letterpaper]{article}
+
+% ------------------------------------------------------------------
+% Paquetes
+% ------------------------------------------------------------------
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[spanish,es-tabla,es-noshorthands]{babel}
+\usepackage{amsmath,amssymb}
+\usepackage[margin=2.3cm,headheight=14pt]{geometry}
+\usepackage{booktabs,array,tabularx,multirow,longtable}
+\usepackage[table]{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,calc,fit,backgrounds,shapes.geometric}
+\usepackage{listings}
+\usepackage{siunitx}
+\sisetup{output-decimal-marker={,}}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage[most]{tcolorbox}
+\usepackage{caption}
+\usepackage{float}
+\usepackage[hidelinks]{hyperref}
+
+% ------------------------------------------------------------------
+% Datos del documento (editar aqui)
+% ------------------------------------------------------------------
+\newcommand{\universidad}{Universidad Tecnol\'ogica de Pereira}
+\newcommand{\facultad}{Facultad de Ingenier\'ias}
+\newcommand{\materia}{Arquitectura de Computadores}
+\newcommand{\estudiante}{Juan Pablo Loaiza Bedoya}
+% Compa\~neros de equipo (uno por l\'inea, separados con \\):
+\newcommand*{\companeros}{Javier Parra Gonzales \\ Estiven Mu\~noz Montoya}
+% Para poner el docente, escribir su nombre dentro de las llaves:
+\newcommand*{\docente}{}
+\newcommand{\fecha}{16 de noviembre de 2026}
+\newcommand{\numtaller}{2}
+\newcommand{\titulotaller}{Construir las cajas y cablear el procesador}
+
+% ------------------------------------------------------------------
+% Estilo
+% ------------------------------------------------------------------
+\definecolor{datos}{RGB}{31,94,168}
+\definecolor{control}{RGB}{190,40,40}
+\definecolor{reloj}{RGB}{30,130,60}
+\definecolor{nuevo}{RGB}{200,110,0}
+\definecolor{gris}{RGB}{245,245,245}
+\definecolor{comentario}{RGB}{90,120,90}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small \materia{} -- Taller \numtaller}
+\fancyhead[R]{\small UTP}
+\fancyfoot[C]{\small \thepage}
+
+\setlist{itemsep=2pt,topsep=4pt}
+\setlength{\parskip}{4pt}
+\setlength{\parindent}{0pt}
+\renewcommand{\arraystretch}{1.15}
+
+\lstdefinelanguage{SV}{
+  morekeywords={module,endmodule,input,output,logic,parameter,localparam,int,
+    assign,always_comb,always_ff,always,posedge,negedge,if,else,case,endcase,
+    default,begin,end,import,function,endfunction,automatic,package,endpackage,
+    integer,initial,for,string,task,endtask},
+  sensitive=true,
+  morecomment=[l]{//},
+  morestring=[b]",
+}
+\lstdefinelanguage{RVASM}{
+  morekeywords={addi,add,sub,and,or,xor,slt,sltu,lw,lb,lbu,lh,lhu,sw,sb,sh,
+    beq,bne,blt,bge,bltu,bgeu,jal,jalr,lui,auipc,nop},
+  sensitive=true,
+  morecomment=[l]{\#},
+}
+\lstset{
+  basicstyle=\ttfamily\footnotesize,
+  keywordstyle=\color{datos}\bfseries,
+  commentstyle=\color{comentario}\itshape,
+  stringstyle=\color{control},
+  backgroundcolor=\color{gris},
+  frame=single, rulecolor=\color{black!25},
+  columns=fullflexible, keepspaces=true,
+  breaklines=true, breakatwhitespace=false,
+  showstringspaces=false, tabsize=4,
+  numbers=left, numberstyle=\tiny\color{black!50}, numbersep=6pt,
+  xleftmargin=14pt, upquote=true,
+  aboveskip=6pt, belowskip=6pt,
+  literate={á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1
+           {Á}{{\'A}}1 {É}{{\'E}}1 {Í}{{\'I}}1 {Ó}{{\'O}}1 {Ú}{{\'U}}1
+           {ñ}{{\~n}}1 {Ñ}{{\~N}}1 {ü}{{\"u}}1,
+}
+
+\tcbset{
+  respuesta/.style={colback=green!4,colframe=reloj!70!black,boxrule=0.8pt,
+    arc=2pt,left=6pt,right=6pt,top=4pt,bottom=4pt,fonttitle=\bfseries\small},
+  enunciado/.style={colback=black!3,colframe=black!35,boxrule=0.5pt,arc=2pt,
+    left=6pt,right=6pt,top=3pt,bottom=3pt,fonttitle=\bfseries\small},
+  revisar/.style={colback=orange!6,colframe=nuevo,boxrule=0.8pt,arc=2pt,
+    left=6pt,right=6pt,top=3pt,bottom=3pt,fonttitle=\bfseries\small},
+}
+\newtcolorbox{respuesta}[1][Resultado]{respuesta,title={#1}}
+\newtcolorbox{enunciado}[1][Enunciado]{enunciado,title={#1}}
+\newtcolorbox{supuesto}[1][Decisi\'on de dise\~no]{revisar,title={#1}}
+
+\newcommand{\cod}[1]{\texttt{#1}}
+\newcommand{\sig}[1]{\textcolor{control}{\texttt{#1}}}
+
+% ------------------------------------------------------------------
+\begin{document}
+
+\begin{titlepage}
+  \centering
+  \vspace*{2.0cm}
+  {\Huge\bfseries Taller \numtaller\par}
+  \vspace{0.5cm}
+  {\LARGE \titulotaller\par}
+  \vfill
+  {\large Presentado por:\par}
+  \vspace{0.2cm}
+  {\large\bfseries \estudiante\par}
+  \ifx\companeros\empty\else
+    \vspace{0.2cm}{\large\bfseries \companeros\par}
+  \fi
+  \ifx\docente\empty\else
+    \vspace{0.8cm}
+    {\large Docente:\par}\vspace{0.2cm}{\large \docente\par}
+  \fi
+  \vspace{2.0cm}
+  {\large \materia\par}
+  \vspace{0.3cm}
+  {\Large\bfseries \universidad\par}
+  \vspace{0.2cm}
+  {\large \facultad\par}
+  \vspace{0.2cm}
+  {\large Ingenier\'ia de Sistemas y Computaci\'on\par}
+  \vspace{0.8cm}
+  {\large Pereira, \fecha\par}
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+% =====================================================================
+\section{Introducci\'on}
+% =====================================================================
+
+\begin{enunciado}[Enunciado (resumen del PDF \emph{Taller 2 --- Construir las cajas y cablear el procesador})]
+Al final se tiene un procesador RV32I monociclo que ejecuta un programa de verdad en simulaci\'on. De sus
+catorce piezas se entregan cuatro (ALU, banco de registros, contador de programa y memoria de
+instrucciones). Las otras diez se implementan en este taller, repartidas en siete archivos:
+\cod{adder.sv}, \cod{mux2.sv}, \cod{mux4.sv}, \cod{imm\_gen.sv}, \cod{data\_memory.sv},
+\cod{control\_unit.sv} (fase~1) y \cod{riscv\_monociclo.sv} (fase~2). Los dem\'as archivos de \cod{rtl/} no
+se modifican. Se valida con \cod{make basicos}, \cod{make imm}, \cod{make dmem}, \cod{make control}
+y \cod{make cpu} (12, 10, 16, 18 y 30 comprobaciones).
+\end{enunciado}
+
+Las \emph{diez piezas} son instancias, no archivos: el sumador se instancia dos veces y el \cod{mux2}
+cuatro, de modo que $2 + 4 + 1\,(\cod{mux4}) + 1\,(\cod{imm\_gen}) + 1\,(\cod{data\_memory}) +
+1\,(\cod{control\_unit}) = 10$, y con las cuatro dadas suman las $14$ instancias de
+\cod{riscv\_monociclo.sv}.
+
+Como referencia se us\'o la \emph{Cheat sheet $\cdot$ el datapath monociclo} (tabla de control
+de nueve filas, formatos de inmediato, \cod{ALUControl = \{mod, funct3\}}, banderas y anchos de acceso)
+y las constantes de \cod{rtl/riscv\_pkg.sv} (\cod{OP\_*}, \cod{IMM\_*}, \cod{RES\_*}, \cod{ALUOP\_*},
+\cod{ALU\_*}, \cod{F3\_*}). La notaci\'on de este informe es la de esos dos materiales.
+
+\textbf{Metodolog\'ia de verificaci\'on.} Los siete m\'odulos se simularon con Icarus Verilog~12
+(\cod{iverilog -g2012 -Wall}) usando el \cod{Makefile} y los cinco testbenches del curso, sin
+modificarlos. Las 86 comprobaciones pasan (secci\'on~\ref{sec:resultados}).
+
+% =====================================================================
+\section{El procesador que se cablea}
+% =====================================================================
+
+La figura~\ref{fig:datapath} resume el camino de datos: azul son los datos, rojo las se\~nales de
+control y verde el reloj. Cada caja es una de las catorce instancias.
+
+\begin{figure}[!htbp]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  >=Stealth, font=\footnotesize,
+  caja/.style={draw, thick, rounded corners=2pt, align=center, fill=white},
+  dada/.style={caja, fill=black!7},
+  mux/.style={draw, thick, trapezium, trapezium angle=70, shape border rotate=270,
+              minimum width=1.1cm, minimum height=0.5cm, inner sep=1pt, fill=white},
+  suma/.style={draw, thick, circle, inner sep=1pt, fill=white, font=\small},
+  d/.style={->, thick, datos},
+  c/.style={->, control, dashed},
+  et/.style={font=\tiny, datos},
+  ec/.style={font=\tiny, control},
+]
+% ---------------- cajas ----------------
+\node[dada, minimum width=1.4cm, minimum height=1.6cm] (pc) at (0,0) {Contador\\de\\programa};
+\node[dada, minimum width=1.9cm, minimum height=1.9cm] (im) at (2.8,0) {Memoria de\\instrucciones};
+\node[caja, draw=control, minimum width=2.2cm, minimum height=1.0cm] (cu) at (6.2,2.9) {Unidad de\\control};
+\node[dada, minimum width=2.0cm, minimum height=2.4cm] (rf) at (6.2,0) {Banco de\\registros\\\cod{rf}};
+\node[caja, minimum width=2.0cm, minimum height=0.9cm] (ig) at (6.2,-2.6) {Generador de\\inmediatos};
+\node[mux] (ma) at (8.6,0.7) {};
+\node[mux] (mb) at (8.6,-0.7) {};
+\node[dada, minimum width=1.2cm, minimum height=2.4cm] (alu) at (10.4,0) {ALU};
+\node[caja, minimum width=2.0cm, minimum height=2.2cm] (dm) at (13.0,0) {Memoria\\de datos\\\cod{dmem}};
+\node[mux, minimum width=2.2cm] (mr) at (15.4,0) {};
+\node[suma] (a4) at (2.8,2.2) {$\Sigma$};
+\node[suma] (at) at (10.4,2.6) {$\Sigma$};
+\node[mux] (mj) at (13.0,2.6) {};
+\node[mux] (mp) at (15.4,3.6) {};
+% ---------------- nombres de las se\~nales de selecci\'on ----------------
+\node[ec] at (8.6,1.42) {ALUSrcA};
+\node[ec] at (8.6,-1.42) {ALUSrc};
+\node[ec] at (13.0,3.3) {jalr};
+\node[ec] at (15.4,4.3) {PCSrc};
+\node[ec] at (15.4,-1.35) {ResultSrc};
+% ---------------- IF ----------------
+\draw[d] (pc.east) -- node[et, above]{\cod{pc}} (im.west);
+\draw[d] (1.2,0) -- (1.2,2.2) -- (a4.west);
+\node[font=\scriptsize] (k4) at (2.8,3.05) {4};
+\draw[d] (k4) -- (a4.north);
+\fill[datos] (1.2,0) circle (1.3pt);
+\draw[d] (1.2,1.75) -- (9.25,1.75) |- ($(at.west)+(0,-0.12)$);
+\fill[datos] (1.2,1.75) circle (1.3pt);
+\draw[d] (8.05,1.75) -- (8.05,0.95) -- ($(ma.west)+(0,0.25)$);
+\fill[datos] (8.05,1.75) circle (1.3pt);
+\node[et, above] at (5.0,1.75) {\cod{PC}};
+% PC+4 hacia el mux del pr\'oximo PC y hacia el mux de resultado
+\draw[d] (a4.east) -- (3.6,2.2) -- (3.6,3.85) -- ($(mp.west)+(0,0.25)$);
+\node[et, above] at (9.0,3.85) {\cod{PC+4}};
+\draw[d] (14.45,3.85) -- (14.45,-0.3) -- ($(mr.west)+(0,-0.3)$);
+\fill[datos] (14.45,3.85) circle (1.3pt);
+% ---------------- ID ----------------
+\draw[d] (im.east) -- node[et, above]{\cod{instr}} (rf.west);
+\draw[d] (4.4,0) -- (4.4,2.9) -- (cu.west);
+\draw[d] (4.4,0) -- (4.4,-2.6) -- (ig.west);
+\fill[datos] (4.4,0) circle (1.3pt);
+\draw[d] (rf.east |- 0,0.45) -- node[et, above]{\cod{RD1}} ($(ma.west)+(0,-0.25)$);
+\draw[d] (rf.east |- 0,-0.45) -- node[et, above, pos=0.35]{\cod{RD2}} ($(mb.west)+(0,0.25)$);
+% ImmExt
+\draw[d] (ig.east) -- (7.9,-2.6) -- (7.9,-0.95) -- ($(mb.west)+(0,-0.25)$);
+\draw (7.9,-2.6) -- (9.55,-2.6) -- (9.55,2.72);
+\fill[datos] (7.9,-2.6) circle (1.3pt);
+\node[et, below] at (8.7,-2.6) {\cod{ImmExt}};
+\draw[d] (9.55,2.48) |- ($(at.west)+(0,0.12)$);
+% ---------------- EX ----------------
+\draw[d] (ma.east) -- node[et, above]{\cod{SrcA}} (alu.west |- ma.east);
+\draw[d] (mb.east) -- node[et, below]{\cod{SrcB}} (alu.west |- mb.east);
+\draw[d] (at.east) -- node[et, above]{\cod{PC+ImmExt}} ($(mj.west)+(0,0.25)$);
+% ALUResult: memoria, mux de resultado y destino de jalr
+\draw[d] (alu.east) -- (dm.west);
+\node[et, below] at (11.62,0) {\cod{ALUResult}};
+\draw[d] (11.25,0) -- (11.25,2.35) -- ($(mj.west)+(0,-0.25)$);
+\fill[datos] (11.25,0) circle (1.3pt);
+\node[et, right, align=left] at (11.27,2.0) {bit 0\\a cero};
+\draw[d] (11.25,1.45) -- (14.8,1.45) -- (14.8,0.75) -- ($(mr.west)+(0,0.75)$);
+\fill[datos] (11.25,1.45) circle (1.3pt);
+% dato a escribir (RD2)
+\draw[d] (7.5,-0.45) -- (7.5,-1.75) -- (11.7,-1.75) -- (11.7,-0.6) -- (dm.west |- 0,-0.6);
+\fill[datos] (7.5,-0.45) circle (1.3pt);
+\node[et, below] at (10.6,-1.75) {\cod{WD = RD2}};
+% banderas
+\draw[c] (10.2,1.2) -- (10.2,2.05) -- (7.0,2.05) -- (7.0,2.4);
+\node[ec, above] at (8.6,2.05) {zero $\cdot$ less $\cdot$ less\_u};
+% ---------------- MEM / WB ----------------
+\draw[d] (dm.east |- 0,0.25) -- node[et, above]{\cod{RD}} ($(mr.west)+(0,0.25)$);
+\draw[d] (14.6,-0.75) -- ($(mr.west)+(0,-0.75)$);
+\node[et, anchor=north east] at (14.65,-0.8) {\cod{ImmExt}};
+\draw[d] (mr.east) -- (16.2,0) -- (16.2,-3.6) -- (4.9,-3.6) -- (4.9,-0.8) -- (rf.west |- 0,-0.8);
+
+\node[et, below] at (10.5,-3.6) {lo que se escribe en \cod{rd} (entrada \cod{WD3})};
+% ---------------- pr\'oximo PC ----------------
+\draw[d] (mj.east) -- (13.8,2.6) -- (13.8,3.35) -- ($(mp.west)+(0,-0.25)$);
+\node[et, above] at (14.1,2.6) {\cod{PCTarget}};
+\draw[d] (mp.east) -- (16.2,3.6) -- (16.2,4.5) -- (-1.3,4.5) -- (-1.3,0) -- (pc.west);
+\node[et, above] at (7.0,4.5) {el pr\'oximo PC};
+% ---------------- control ----------------
+\draw[c] (cu.north) -- ++(0,0.35) node[above, ec, fill=white, inner sep=1pt]{se\~nales de control, una a cada m\'odulo};
+% ---------------- reloj ----------------
+\draw[->, reloj] (0,-1.55) node[below, font=\tiny]{clk} -- (pc.south);
+\draw[->, reloj] (6.9,-1.6) node[below, font=\tiny]{clk} -- (6.9,-1.2);
+\draw[->, reloj] (13.0,-1.55) node[below, font=\tiny]{clk} -- (dm.south);
+\end{tikzpicture}}
+\caption{Camino de datos del procesador monociclo RV32I (adaptado del diagrama del enunciado). Las cajas
+grises son las cuatro piezas dadas.}
+\label{fig:datapath}
+\end{figure}
+
+% =====================================================================
+\section{Fase 1: las cajas}
+% =====================================================================
+
+% ---------------------------------------------------------------------
+\subsection{\cod{adder.sv}: el sumador de 32 bits}
+\begin{enunciado}
+La suma de 32 bits, sin acarreo de entrada ni de salida. Se instancia dos veces: $PC+4$ y
+$PC+\mathit{ImmExt}$.
+\end{enunciado}
+El bit 32 de la suma se descarta igual que en la ALU, as\'i que el sumador calcula la suma
+m\'odulo $2^{32}$. Ejemplo con la instrucci\'on \cod{jal} de \cod{completo.s}, que est\'a en la
+direcci\'on \cod{0x48}: \;$\cod{0x48} + 4 = 72 + 4 = 76 = \cod{0x4C}$, que es exactamente el valor
+que \cod{tb\_cpu} espera en \cod{ra}.
+
+\begin{lstlisting}[language=SV,title={\small\ttfamily rtl/adder.sv}]
+module adder (
+    input  logic [31:0] a,
+    input  logic [31:0] b,
+    output logic [31:0] y
+);
+
+    assign y = a + b;
+
+endmodule
+\end{lstlisting}
+
+\begin{respuesta}
+$\boxed{\;y = (a + b) \bmod 2^{32}\;}$ \quad (una l\'inea: \cod{assign y = a + b;})
+\end{respuesta}
+
+% ---------------------------------------------------------------------
+\subsection{\cod{mux2.sv} y \cod{mux4.sv}: los multiplexores}
+\begin{enunciado}
+\cod{mux2}: 2 a 1, parametrizable en ancho (\cod{W}); \cod{sel = 0} $\Rightarrow$ \cod{d0},
+\cod{sel = 1} $\Rightarrow$ \cod{d1}. \cod{mux4}: las cuatro ramas del \cod{case}, con la asignaci\'on
+por defecto y la rama \cod{default} ya puestas.
+\end{enunciado}
+El \cod{mux2} se usa cuatro veces (operando A, operando B, destino de \cod{jalr} y pr\'oximo PC); el
+testbench lo prueba en 32 y en 5 bits, por eso los puertos se declaran con \cod{W}. En el \cod{mux4},
+con \cod{sel} de dos bits las cuatro ramas cubren todos los valores; el \cod{default} queda para el caso
+en que \cod{sel} valga \cod{x} en simulaci\'on, y la asignaci\'on previa al \cod{case} evita inferir un
+\emph{latch}.
+
+\begin{lstlisting}[language=SV,title={\small\ttfamily rtl/mux2.sv}]
+module mux2 #(
+    parameter int W = 32
+)(
+    input  logic [W-1:0] d0,
+    input  logic [W-1:0] d1,
+    input  logic         sel,
+    output logic [W-1:0] y
+);
+
+    assign y = sel ? d1 : d0;
+
+endmodule
+\end{lstlisting}
+
+\begin{lstlisting}[language=SV,title={\small\ttfamily rtl/mux4.sv}]
+module mux4 #(
+    parameter int W = 32
+)(
+    input  logic [W-1:0] d00,
+    input  logic [W-1:0] d01,
+    input  logic [W-1:0] d10,
+    input  logic [W-1:0] d11,
+    input  logic [1:0]   sel,
+    output logic [W-1:0] y
+);
+
+    always_comb begin
+        y = '0;
+
+        case (sel)
+            2'b00:   y = d00;
+            2'b01:   y = d01;
+            2'b10:   y = d10;
+            2'b11:   y = d11;
+            default: y = '0;
+        endcase
+    end
+
+endmodule
+\end{lstlisting}
+
+\begin{respuesta}
+$\boxed{\;y = \overline{sel}\cdot d_0 + sel\cdot d_1\;}$ \qquad
+$\boxed{\;y = d_{sel},\ sel\in\{00,01,10,11\}\;}$
+\end{respuesta}
+
+% ---------------------------------------------------------------------
+\subsection{\cod{imm\_gen.sv}: los cinco formatos de inmediato}
+\begin{enunciado}
+Escribir el \cod{assign} de los cinco subm\'odulos (I, S, B, J, U). El generador reordena los bits
+(en B y J el inmediato est\'a troceado) y extiende el signo a 32 bits. Cada concatenaci\'on tiene que
+sumar 32 bits.
+\end{enunciado}
+
+La tabla~\ref{tab:imm} sale de la \emph{cheat sheet} (cara~1). La \'ultima columna es la cuenta de bits
+que pide la plantilla: si una concatenaci\'on no suma 32, el formato est\'a mal.
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{@{}c c l r@{}}
+\toprule
+\textbf{ImmSrc} & \textbf{Formato} & \textbf{Concatenaci\'on} & \textbf{Bits} \\
+\midrule
+\cod{000} & I & \cod{\{\{20\{i[31]\}\}, i[31:20]\}} & $20+12=32$ \\
+\cod{001} & S & \cod{\{\{20\{i[31]\}\}, i[31:25], i[11:7]\}} & $20+7+5=32$ \\
+\cod{010} & B & \cod{\{\{20\{i[31]\}\}, i[7], i[30:25], i[11:8], 1'b0\}} & $20+1+6+4+1=32$ \\
+\cod{011} & J & \cod{\{\{12\{i[31]\}\}, i[19:12], i[20], i[30:21], 1'b0\}} & $12+8+1+10+1=32$ \\
+\cod{100} & U & \cod{\{i[31:12], 12'b0\}} & $20+12=32$ \\
+\bottomrule
+\end{tabular}
+\caption{Bits que recoge cada formato (\cod{i} = \cod{instr}).}
+\label{tab:imm}
+\end{table}
+
+En B y J, el bit 0 del inmediato vale siempre cero y no se guarda en la instrucci\'on: se a\~nade
+aqu\'i (\cod{1'b0}). Por eso el destino es $PC + \mathit{ImmExt}$ sin multiplicar por nada. En U no se
+extiende nada, porque el inmediato ya ocupa la parte alta.
+
+\textbf{Comprobaci\'on a mano.} \cod{tb\_imm\_gen} usa la instrucci\'on \cod{beq x1, x2, -8}, que
+\cod{tools/rvasm.py} ensambla como \cod{0xFE208CE3}. En binario, por campos:
+\[
+\underbrace{1111111}_{31:25}\;\underbrace{00010}_{24:20\ (\cod{x2})}\;
+\underbrace{00001}_{19:15\ (\cod{x1})}\;\underbrace{000}_{14:12}\;
+\underbrace{11001}_{11:7}\;\underbrace{1100011}_{\text{opcode B}}
+\]
+\begin{itemize}
+\item \textbf{B} (el formato correcto): $\mathit{imm}[12]=i[31]=1$, $\mathit{imm}[11]=i[7]=1$,
+  $\mathit{imm}[10{:}5]=i[30{:}25]=111111$, $\mathit{imm}[4{:}1]=i[11{:}8]=1100$, $\mathit{imm}[0]=0$.
+  Queda $1\,1\,111111\,1100\,0_2$, que en 13 bits con signo es $-2^{12} + (2^{12}-8) = -8$. \checkmark
+\item \textbf{I}: $i[31{:}20] = \cod{0xFE2} = 4066$; con signo, $4066 - 4096 = -30$.
+\item \textbf{S}: $\{i[31{:}25], i[11{:}7]\} = 1111111\,11001_2 = \cod{0xFF9}$; con signo, $-7$.
+\item \textbf{J}: $\{i[31], i[19{:}12], i[20], i[30{:}21], 0\} = 1\,00001000\,0\,1111110001\,0_2$.
+  Sin signo vale $2^{20} + 8\cdot 2^{12} + 1009\cdot 2 = 1\,083\,362$; con signo, $1\,083\,362 - 2^{21}
+  = -1\,013\,790$.
+\item \textbf{U}: $\cod{0xFE208} \ll 12 = \cod{0xFE208000}$; con signo, $-31\,424\,512$.
+\end{itemize}
+Los cinco valores coinciden con la tabla que imprime la simulaci\'on (\cod{make imm}):
+
+\begin{center}\small
+\begin{tabular}{@{}c r r@{}}
+\toprule
+\cod{imm\_src} & \cod{imm\_ext} & decimal \\
+\midrule
+\cod{000} & \cod{ffffffe2} & $-30$ \\
+\cod{001} & \cod{fffffff9} & $-7$ \\
+\cod{010} & \cod{fffffff8} & $-8$ \\
+\cod{011} & \cod{fff087e2} & $-1\,013\,790$ \\
+\cod{100} & \cod{fe208000} & $-31\,424\,512$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{lstlisting}[language=SV,title={\small\ttfamily rtl/imm\_gen.sv}]
+module imm_i (
+    input  logic [31:0] instr,
+    output logic [31:0] imm
+);
+    assign imm = {{20{instr[31]}}, instr[31:20]};
+endmodule
+
+
+// Tipo S: instr[31:25] | instr[11:7]         (sw, sh, sb)
+//         20 + 7 + 5 = 32 bits
+module imm_s (
+    input  logic [31:0] instr,
+    output logic [31:0] imm
+);
+    assign imm = {{20{instr[31]}}, instr[31:25], instr[11:7]};
+endmodule
+
+
+// Tipo B: instr[31] | instr[7] | instr[30:25] | instr[11:8] | 0
+//         20 + 1 + 6 + 4 + 1 = 32 bits
+//
+// Ese ultimo 1'b0 no es relleno: es el bit 0 del inmediato, que en un salto
+// SIEMPRE es cero y por eso no se guarda en la instruccion. Si lo olvidas, el
+// salto cae a la mitad de la distancia.
+module imm_b (
+    input  logic [31:0] instr,
+    output logic [31:0] imm
+);
+    assign imm = {{20{instr[31]}}, instr[7], instr[30:25], instr[11:8], 1'b0};
+endmodule
+
+
+// Tipo J: instr[31] | instr[19:12] | instr[20] | instr[30:21] | 0
+//         12 + 8 + 1 + 10 + 1 = 32 bits
+//
+// El relleno es de 12 bits y no de 20: el inmediato de J tiene 20 bits utiles
+// contra los 12 de I. Por eso jal llega mucho mas lejos que un beq.
+module imm_j (
+    input  logic [31:0] instr,
+    output logic [31:0] imm
+);
+    assign imm = {{12{instr[31]}}, instr[19:12], instr[20], instr[30:21], 1'b0};
+endmodule
+
+
+// Tipo U: instr[31:12] en la parte alta, ceros abajo   (lui, auipc)
+//
+// El unico formato donde el inmediato NO se extiende: llena la parte alta de
+// la palabra, asi que no queda nada arriba que rellenar.
+module imm_u (
+    input  logic [31:0] instr,
+    output logic [31:0] imm
+);
+    assign imm = {instr[31:12], 12'b0};
+endmodule
+
+
+// -----------------------------------------------------------------------------
+// El multiplexor: esto ya esta hecho, no lo toquen
+// -----------------------------------------------------------------------------
+module imm_gen (
+    input  logic [31:0] instr,
+    input  logic [2:0]  imm_src,
+    output logic [31:0] imm_ext
+);
+
+    import riscv_pkg::*;
+
+    logic [31:0] tipo_i, tipo_s, tipo_b, tipo_j, tipo_u;
+
+    imm_i gen_i (.instr (instr), .imm (tipo_i));
+    imm_s gen_s (.instr (instr), .imm (tipo_s));
+    imm_b gen_b (.instr (instr), .imm (tipo_b));
+    imm_j gen_j (.instr (instr), .imm (tipo_j));
+    imm_u gen_u (.instr (instr), .imm (tipo_u));
+
+    always_comb begin
+        imm_ext = 32'd0;
+
+        case (imm_src)
+            IMM_I: imm_ext = tipo_i;
+            IMM_S: imm_ext = tipo_s;
+            IMM_B: imm_ext = tipo_b;
+            IMM_J: imm_ext = tipo_j;
+            IMM_U: imm_ext = tipo_u;
+            default: imm_ext = 32'd0;
+        endcase
+    end
+
+endmodule
+\end{lstlisting}
+
+\begin{respuesta}
+Para \cod{beq x1, x2, -8} (\cod{0xFE208CE3}) el generador entrega
+$\boxed{\cod{ImmExt} = \cod{0xFFFFFFF8} = -8}$ con \cod{ImmSrc = 010}. \cod{make imm}: 10/10.
+\end{respuesta}
+
+% ---------------------------------------------------------------------
+\subsection{\cod{data\_memory.sv}: la memoria de datos}
+\begin{enunciado}
+Completar (1) el corte de la direcci\'on, (2) la lectura combinacional con la extensi\'on que pide
+\cod{funct3} y (3) la escritura s\'incrona por carriles, de modo que \cod{sb} y \cod{sh} no pisen los
+bytes vecinos.
+\end{enunciado}
+
+\textbf{1. El corte.} La direcci\'on que llega es de \emph{byte}, pero el arreglo es de
+\emph{palabras}. Con $\mathit{DEPTH} = 256$ filas hacen falta $AW = \log_2 256 = 8$ bits de \'indice, que
+van justo encima de los dos que eligen el byte:
+\[
+\cod{word\_idx} = \cod{addr}[AW{+}1{:}2] = \cod{addr}[9{:}2], \qquad
+\cod{byte\_off} = \cod{addr}[1{:}0].
+\]
+Ejemplo: $\cod{addr} = 6 = 110_2$ da $\cod{word\_idx} = 1$ y $\cod{byte\_off} = 2$, es decir, el
+tercer byte de la segunda fila. Usar \cod{addr} entero caer\'ia en la fila 6; usar \cod{addr[31:2]}
+dar\'ia 30 bits de \'indice para 256 filas.
+
+\textbf{2. La lectura.} Se saca primero la palabra, el byte (\cod{palabra[8*byte\_off +: 8]}) y la
+media palabra (\cod{palabra[16*byte\_off[1] +: 16]}), y despu\'es se elige seg\'un \cod{funct3}:
+\cod{lb} y \cod{lh} extienden el signo; \cod{lbu} y \cod{lhu} rellenan con ceros. Las cuatro
+extensiones se arman con \cod{assign} fuera del \cod{always\_comb}. Es la misma l\'ogica, pero as\'i
+Icarus no emite el aviso \emph{``constant selects in always\_* processes''}.
+
+\textbf{3. La escritura.} \cod{sw} escribe la fila entera; \cod{sb} escribe solo
+\cod{mem[word\_idx][8*byte\_off +: 8]} y \cod{sh} solo su media palabra.
+
+\textbf{Comprobaci\'on a mano con \cod{bytes.s}.} En \cod{Mem[0]} se guarda \cod{0xDEADBEEF}, cuyos
+bytes son (del 0 al 3) \cod{EF}, \cod{BE}, \cod{AD}, \cod{DE}.
+
+\begin{center}\small
+\begin{tabular}{@{}l l l l@{}}
+\toprule
+\textbf{Instrucci\'on} & \textbf{Qu\'e toma} & \textbf{Extensi\'on} & \textbf{Resultado} \\
+\midrule
+\cod{lb  x3, 0(x0)} & byte 0 = \cod{EF} = $1110\,1111_2$ & signo (bit 7 = 1) & \cod{0xFFFFFFEF} \\
+\cod{lbu x4, 0(x0)} & byte 0 = \cod{EF} & ceros & \cod{0x000000EF} \\
+\cod{lh  x5, 0(x0)} & media baja = \cod{BEEF} & signo (bit 15 = 1) & \cod{0xFFFFBEEF} \\
+\cod{lhu x6, 0(x0)} & media baja = \cod{BEEF} & ceros & \cod{0x0000BEEF} \\
+\cod{sb x7, 1(x0)}, \cod{x7 = 0x55} & reemplaza el byte 1 (\cod{BE}) & --- & \cod{0xDEAD55EF} \\
+\cod{sh x9, 2(x0)}, \cod{x9 = 0x123} & reemplaza la media alta (\cod{DEAD}) & --- & \cod{0x012355EF} \\
+\cod{lhu x11, 2(x0)} & media alta = \cod{0123} & ceros & \cod{0x00000123} \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{lstlisting}[language=SV,title={\small\ttfamily rtl/data\_memory.sv}]
+module data_memory
+#(
+    parameter int DEPTH = 256                 // numero de palabras
+)(
+    input  logic        clk,
+    input  logic        we,                   // MemWrite
+    input  logic [2:0]  funct3,
+    input  logic [31:0] addr,
+    input  logic [31:0] wd,
+    output logic [31:0] rd
+);
+
+    import riscv_pkg::*;
+
+    // Bits de indice que hacen falta: 8 para 256 filas
+    localparam int AW = $clog2(DEPTH);
+
+    // El testbench lee este arreglo por su nombre: no lo renombren
+    logic [31:0] mem [0:DEPTH-1];
+
+    logic [AW-1:0] word_idx;   // que fila
+    logic [1:0]    byte_off;   // que byte dentro de la fila
+
+    // -------------------------------------------------------------------------
+    // 1. El corte de la direccion
+    //
+    // Ni addr (cae en la fila equivocada) ni addr[31:2] (treinta bits de
+    // indice para un arreglo de DEPTH filas). Son AW bits, justo encima de los
+    // dos que eligen el byte.
+    // -------------------------------------------------------------------------
+    assign word_idx = addr[AW+1:2];
+    assign byte_off = addr[1:0];
+
+    // -------------------------------------------------------------------------
+    // 2. Lectura combinacional, con extension segun funct3
+    //
+    // Conviene sacar primero la palabra, el byte y la media palabra, y despues
+    // elegir en el case. Para el byte hace falta un part-select de base
+    // variable:   palabra[8*byte_off +: 8]
+    //
+    // lb y lh extienden el SIGNO; lbu y lhu rellenan con ceros. Cada
+    // concatenacion tiene que sumar 32 bits.
+    // -------------------------------------------------------------------------
+    logic [31:0] palabra;
+    logic [7:0]  byte_sel;
+    logic [15:0] media_sel;
+
+    assign palabra   = mem[word_idx];
+    assign byte_sel  = palabra[8*byte_off +: 8];
+    assign media_sel = palabra[16*byte_off[1] +: 16];
+
+    // Las cuatro extensiones se arman fuera del always_comb: es la misma
+    // logica, y asi Icarus no se queja de los selects constantes dentro de
+    // un always_* (aviso "sorry: constant selects").
+    logic [31:0] byte_s, byte_u, media_s, media_u;
+    assign byte_s  = {{24{byte_sel[7]}},   byte_sel};
+    assign byte_u  = {24'd0,               byte_sel};
+    assign media_s = {{16{media_sel[15]}}, media_sel};
+    assign media_u = {16'd0,               media_sel};
+
+    always_comb begin
+        rd = 32'd0;
+
+        case (funct3)
+            F3_BYTE : rd = byte_s;
+            F3_HALF : rd = media_s;
+            F3_WORD : rd = palabra;
+            F3_BYTEU: rd = byte_u;
+            F3_HALFU: rd = media_u;
+            default: rd = 32'd0;
+        endcase
+    end
+
+    // -------------------------------------------------------------------------
+    // 3. Escritura sincrona, respetando el ancho del acceso
+    //
+    // sw escribe la fila entera. sb y sh escriben SOLO su trozo:
+    //
+    //     mem[word_idx][8*byte_off +: 8] <= wd[7:0];
+    //
+    // Si escriben la fila entera en un sb, pisan los otros tres bytes y nada
+    // se queja. tb_data_memory y prog/bytes.s estan hechos para delatarlo.
+    // -------------------------------------------------------------------------
+    always_ff @(posedge clk) begin
+        if (we) begin
+            case (funct3)
+                F3_BYTE: mem[word_idx][8*byte_off +: 8]       <= wd[7:0];
+                F3_HALF: mem[word_idx][16*byte_off[1] +: 16]  <= wd[15:0];
+                F3_WORD: mem[word_idx]                        <= wd;
+                default: ;
+            endcase
+        end
+    end
+
+    // -------------------------------------------------------------------------
+    // Esto ya esta hecho, no lo toquen
+    // -------------------------------------------------------------------------
+    integer i;
+    initial begin
+        for (i = 0; i < DEPTH; i = i + 1) mem[i] = 32'd0;
+    end
+
+    // Aviso de acceso desalineado. La especificacion RV32I permite que un
+    // acceso desalineado genere una excepcion; este procesador no las
+    // implementa, asi que al menos hay que verlo en simulacion.
+    // synthesis translate_off
+    always @(posedge clk) begin
+        if (we || (funct3 == F3_WORD)) begin
+            if ((funct3 == F3_WORD) && (byte_off != 2'b00))
+                $display("[dmem] AVISO: acceso de palabra desalineado en 0x%08h", addr);
+            if (((funct3 == F3_HALF) || (funct3 == F3_HALFU)) && (byte_off[0] != 1'b0))
+                $display("[dmem] AVISO: acceso de media palabra desalineado en 0x%08h", addr);
+        end
+    end
+    // synthesis translate_on
+
+endmodule
+\end{lstlisting}
+
+\begin{respuesta}
+$\boxed{\cod{word\_idx} = \cod{addr}[9{:}2],\ \cod{byte\_off} = \cod{addr}[1{:}0]}$; tras
+\cod{sb} y \cod{sh}, $\boxed{\cod{Mem[0]} = \cod{0x012355EF}}$. \cod{make dmem}: 16/16.
+\end{respuesta}
+
+% ---------------------------------------------------------------------
+\subsection{\cod{control\_unit.sv}: la unidad de control}
+\begin{enunciado}
+Tres bloques independientes: (1) decodificador principal (\cod{case (opcode)}, las nueve filas),
+(2) decodificador de la ALU (\cod{alu\_op + funct3 + instr[30]} $\to$ \cod{alu\_control}) y
+(3) l\'ogica de \cod{pc\_src} (\cod{branch + funct3 +} banderas). Combinacional pura.
+\end{enunciado}
+
+\textbf{Bloque 1: las nueve filas.} Primero van las asignaciones por defecto, antes del \cod{case}:
+as\'i ninguna rama infiere un \emph{latch}. Cada rama escribe solo lo que difiere del defecto
+(tabla~\ref{tab:control}). Las \cod{x} (``da igual'') de la \emph{cheat sheet} toman el valor por
+defecto, que es lo que espera el testbench.
+
+\begin{table}[h]
+\centering\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}l c c c c c c c c c c c@{}}
+\toprule
+\textbf{Instr.} & \textbf{opcode} & \textbf{RegW} & \textbf{ImmSrc} & \textbf{SrcA} & \textbf{SrcB} &
+\textbf{MemW} & \textbf{ResSrc} & \textbf{ALUOp} & \textbf{Br} & \textbf{Jmp} & \textbf{jalr} \\
+\midrule
+tipo R  & \cod{0110011} & 1 & xxx & 0 & 0 & 0 & 00 & 10 & 0 & 0 & 0 \\
+tipo I  & \cod{0010011} & 1 & 000 & 0 & 1 & 0 & 00 & 10 & 0 & 0 & 0 \\
+cargas  & \cod{0000011} & 1 & 000 & 0 & 1 & 0 & 01 & 00 & 0 & 0 & 0 \\
+stores  & \cod{0100011} & 0 & 001 & 0 & 1 & 1 & xx & 00 & 0 & 0 & 0 \\
+branches& \cod{1100011} & 0 & 010 & 0 & 0 & 0 & xx & 01 & 1 & 0 & 0 \\
+\cod{jal}   & \cod{1101111} & 1 & 011 & x & x & 0 & 10 & xx & 0 & 1 & 0 \\
+\cod{jalr}  & \cod{1100111} & 1 & 000 & 0 & 1 & 0 & 10 & 00 & 0 & 1 & 1 \\
+\cod{lui}   & \cod{0110111} & 1 & 100 & x & x & 0 & 11 & xx & 0 & 0 & 0 \\
+\cod{auipc} & \cod{0010111} & 1 & 100 & 1 & 1 & 0 & 00 & 00 & 0 & 0 & 0 \\
+\bottomrule
+\end{tabular}
+\caption{Tabla de control (cheat sheet, cara 2). La columna \cod{jalr} es la salida extra de la plantilla.}
+\label{tab:control}
+\end{table}
+
+\textbf{Bloque 2: el decodificador de la ALU.} \cod{alu\_control = \{mod, funct3\}}, porque los tres
+bits bajos de \cod{ALUControl} \emph{son} \cod{funct3}. El bit \cod{mod} distingue \cod{add}/\cod{sub}
+y \cod{srl}/\cod{sra}:
+\[
+\boxed{\;\mathit{mod} = \mathit{instr}[30] \wedge \bigl(\mathit{op}[5] \vee (\mathit{opcode} =
+\cod{OP\_IMM} \wedge \mathit{funct3} = 101)\bigr)\;}
+\]
+El t\'ermino $\mathit{op}[5]$ es obligatorio. Verificaci\'on con los tres casos que suelen fallar:
+\begin{itemize}
+\item \cod{addi x1, x0, -5} $=$ \cod{0xFFB00093}: $\mathit{instr}[30]=1$ (el inmediato es negativo),
+  $\mathit{op}[5]=0$ y $\mathit{funct3}=000$, as\'i que $\mathit{mod} = 1\wedge(0\vee 0) = 0$ y
+  \cod{ALUControl = 0000} (\cod{add}). \checkmark{} Con $\mathit{mod} = \mathit{instr}[30]$ a secas
+  saldr\'ia \cod{1000} (\cod{sub}).
+\item \cod{sub} (tipo R): $\mathit{instr}[30]=1$, $\mathit{op}[5]=1$, as\'i que $\mathit{mod}=1$ y
+  \cod{ALUControl = 1000}. \checkmark
+\item \cod{srai} (tipo I con $\mathit{funct3}=101$, $\mathit{instr}[30]=1$): $\mathit{mod}=1$ y
+  \cod{ALUControl = 1101} (\cod{sra}). \checkmark{} En cambio, \cod{srli} tiene
+  $\mathit{instr}[30]=0$, as\'i que $\mathit{mod}=0$ y sale \cod{0101}.
+\end{itemize}
+\cod{ALUOp}: \cod{00} fuerza \cod{ALU\_ADD}, \cod{01} fuerza \cod{ALU\_SUB}, \cod{10} da
+\cod{\{mod, funct3\}} y \cod{11} da \cod{ALU\_PASSB}.
+
+\textbf{Bloque 3: \cod{pc\_src}.} Las banderas se calculan de los operandos y la condici\'on la elige
+\cod{funct3}:
+
+\begin{center}\small
+\begin{tabular}{@{}c c c | c c c@{}}
+\toprule
+\cod{funct3} & salto & se toma si & \cod{funct3} & salto & se toma si \\
+\midrule
+000 & \cod{beq} & \cod{zero} & 101 & \cod{bge} & \cod{\textasciitilde less} \\
+001 & \cod{bne} & \cod{\textasciitilde zero} & 110 & \cod{bltu} & \cod{less\_u} \\
+100 & \cod{blt} & \cod{less} & 111 & \cod{bgeu} & \cod{\textasciitilde less\_u} \\
+\bottomrule
+\end{tabular}
+\end{center}
+\[
+\boxed{\;\cod{pc\_src} = \cod{branch\_taken} \vee \cod{jump}\;}
+\]
+$\mathit{PCSrc} = \mathit{Branch}\wedge\mathit{Zero}$ solo implementar\'ia \cod{beq}; para los seis
+saltos hacen falta las tres banderas y \cod{funct3}.
+
+\begin{lstlisting}[language=SV,title={\small\ttfamily rtl/control\_unit.sv}]
+module control_unit (
+    // --- Entradas: lo que dice la instruccion ---
+    input  logic [6:0] opcode,
+    input  logic [2:0] funct3,
+    input  logic       funct7b5,     // instr[30]
+
+    // --- Entradas: lo que dice la ALU sobre los operandos ---
+    input  logic       zero,         // rs1 == rs2
+    input  logic       less,         // rs1 <  rs2   con signo
+    input  logic       less_u,       // rs1 <  rs2   sin signo
+
+    // --- Salidas: las senales de control ---
+    output logic       reg_write,
+    output logic [2:0] imm_src,
+    output logic       alu_src_a,    // 0 = rs1, 1 = PC   (solo auipc)
+    output logic       alu_src_b,    // 0 = rs2, 1 = ImmExt
+    output logic       mem_write,
+    output logic [1:0] result_src,
+    output logic       branch,
+    output logic       jump,
+    output logic       jalr,         // el destino viene de la ALU, no del sumador
+    output logic [3:0] alu_control,
+    output logic       pc_src
+);
+
+    import riscv_pkg::*;
+
+    // alu_op es interna: la produce el bloque 1 y la consume el bloque 2.
+    // Nunca sale del modulo.
+    logic [1:0] alu_op;
+
+    // -------------------------------------------------------------------------
+    // BLOQUE 1 - Decodificador principal
+    //
+    // Empieza SIEMPRE con las asignaciones por defecto, antes del case. Son la
+    // primera de las dos protecciones: sin ellas, cada rama que se olvide de
+    // asignar una senal infiere un latch, y ninguna herramienta te avisa.
+    //
+    // Las nueve ramas, con sus constantes del paquete:
+    //   OP_R      OP_IMM    OP_LOAD   OP_STORE   OP_BRANCH
+    //   OP_JAL    OP_JALR   OP_LUI    OP_AUIPC
+    //
+    // Pistas de las tres que suelen salir mal:
+    //   - OP_LUI no usa la ALU: result_src = RES_IMM, y alu_op se queda en su
+    //     valor por defecto.
+    //   - OP_AUIPC es el unico que pone alu_src_a = 1.
+    //   - OP_JALR es el unico que pone jalr = 1.
+    // -------------------------------------------------------------------------
+    always_comb begin
+        reg_write  = 1'b0;
+        imm_src    = IMM_I;
+        alu_src_a  = 1'b0;
+        alu_src_b  = 1'b0;
+        mem_write  = 1'b0;
+        result_src = RES_ALU;
+        branch     = 1'b0;
+        jump       = 1'b0;
+        jalr       = 1'b0;
+        alu_op     = ALUOP_ADD;
+
+        case (opcode)
+            OP_R: begin
+                reg_write  = 1'b1;
+                alu_op     = ALUOP_FUNCT;
+            end
+            OP_IMM: begin
+                reg_write  = 1'b1;
+                imm_src    = IMM_I;
+                alu_src_b  = 1'b1;
+                alu_op     = ALUOP_FUNCT;
+            end
+            OP_LOAD: begin
+                reg_write  = 1'b1;
+                imm_src    = IMM_I;
+                alu_src_b  = 1'b1;
+                result_src = RES_MEM;
+                alu_op     = ALUOP_ADD;
+            end
+            OP_STORE: begin
+                imm_src    = IMM_S;
+                alu_src_b  = 1'b1;
+                mem_write  = 1'b1;
+                alu_op     = ALUOP_ADD;
+            end
+            OP_BRANCH: begin
+                imm_src    = IMM_B;
+                branch     = 1'b1;
+                alu_op     = ALUOP_SUB;
+            end
+            OP_JAL: begin
+                reg_write  = 1'b1;
+                imm_src    = IMM_J;
+                result_src = RES_PC4;
+                jump       = 1'b1;
+            end
+            OP_JALR: begin
+                reg_write  = 1'b1;
+                imm_src    = IMM_I;
+                alu_src_b  = 1'b1;
+                result_src = RES_PC4;
+                jump       = 1'b1;
+                jalr       = 1'b1;
+                alu_op     = ALUOP_ADD;
+            end
+            OP_LUI: begin
+                reg_write  = 1'b1;
+                imm_src    = IMM_U;
+                result_src = RES_IMM;
+            end
+            OP_AUIPC: begin
+                reg_write  = 1'b1;
+                imm_src    = IMM_U;
+                alu_src_a  = 1'b1;
+                alu_src_b  = 1'b1;
+                alu_op     = ALUOP_ADD;
+            end
+            default: ;
+        endcase
+    end
+
+    // -------------------------------------------------------------------------
+    // BLOQUE 2 - Decodificador de la ALU
+    //
+    // alu_control = {mod, funct3}, porque los tres bits de abajo de
+    // ALUControl SON funct3. El decodificador es casi un cable.
+    //
+    // El bit mod distingue las parejas que comparten funct3:
+    //   add / sub        funct3 = 000
+    //   srl / sra        funct3 = 101
+    //
+    // Y aqui esta la trampa del curso. mod NO es simplemente instr[30]:
+    //
+    //   addi x1, x0, -5   es   0xFFB00093   ->   instr[30] = 1
+    //
+    // Si mod = funct7b5 a secas, ese addi se ejecuta como SUB y x1 queda en 5
+    // en vez de -5. El programa de prueba lo detecta en el registro x15.
+    // Hay que anadir el termino que distingue tipo R de tipo I, mas la
+    // excepcion de srai, que SI es tipo I y SI necesita mod = 1.
+    // -------------------------------------------------------------------------
+    logic mod;
+
+    assign mod = funct7b5 & (opcode[5] | ((opcode == OP_IMM) & (funct3 == 3'b101)));
+
+    always_comb begin
+        alu_control = ALU_ADD;
+
+        case (alu_op)
+            ALUOP_ADD  : alu_control = ALU_ADD;
+            ALUOP_SUB  : alu_control = ALU_SUB;
+            ALUOP_FUNCT: alu_control = {mod, funct3};
+            ALUOP_PASSB: alu_control = ALU_PASSB;
+            default: alu_control = ALU_ADD;
+        endcase
+    end
+
+    // -------------------------------------------------------------------------
+    // BLOQUE 3 - Logica de pc_src
+    //
+    // Un salto condicional se toma cuando la comparacion que pide su funct3 da
+    // verdadero. Las banderas vienen de la ALU y se calculan de los OPERANDOS,
+    // no del resultado, asi que son validas siempre.
+    //
+    //   F3_BEQ   se toma si  zero          F3_BNE    si  ~zero
+    //   F3_BLT   se toma si  less          F3_BGE    si  ~less
+    //   F3_BLTU  se toma si  less_u        F3_BGEU   si  ~less_u
+    //
+    // Un salto incondicional (jal, jalr) se toma siempre.
+    // -------------------------------------------------------------------------
+    logic branch_taken;
+
+    always_comb begin
+        branch_taken = 1'b0;
+
+        if (branch) begin
+            case (funct3)
+                F3_BEQ : branch_taken =  zero;
+                F3_BNE : branch_taken = ~zero;
+                F3_BLT : branch_taken =  less;
+                F3_BGE : branch_taken = ~less;
+                F3_BLTU: branch_taken =  less_u;
+                F3_BGEU: branch_taken = ~less_u;
+                default: branch_taken = 1'b0;
+            endcase
+        end
+    end
+
+    assign pc_src = branch_taken | jump;
+
+endmodule
+\end{lstlisting}
+
+\begin{respuesta}
+\cod{make control}: \textbf{18/18}. Las nueve filas, las tres parejas que comparten \cod{funct3}
+(\cod{add}/\cod{sub}, \cod{addi} negativo, \cod{srli}/\cod{srai}) y los saltos en los dos sentidos.
+\end{respuesta}
+
+% =====================================================================
+\section{Fase 2: \cod{riscv\_monociclo.sv}, el cableado}
+% =====================================================================
+\begin{enunciado}
+Todo el archivo: las declaraciones de los cables, los campos de la instrucci\'on (que son cortes de
+\cod{instr} con \cod{assign}, no l\'ogica) y las catorce instancias. Conexi\'on siempre por nombre.
+El banco se debe llamar \cod{rf} y la memoria de datos \cod{dmem}, porque el testbench llega a ellos por
+referencia jer\'arquica.
+\end{enunciado}
+
+\begin{table}[h]
+\centering\footnotesize
+\begin{tabular}{@{}r l l l@{}}
+\toprule
+\# & \textbf{Instancia} & \textbf{M\'odulo} & \textbf{Qu\'e hace / conexiones clave} \\
+\midrule
+1  & \cod{registro\_pc} & \cod{pc}  & \cod{pc\_next} $\to$ \cod{pc\_actual}; \cod{rst} s\'incrono, \cod{en} \\
+2  & \cod{add\_pc4}   & \cod{adder} & \cod{pc\_actual + 32'd4} $\to$ \cod{pc\_plus4} \\
+3  & \cod{imem}      & \cod{instruction\_memory} & \cod{.DEPTH(IMEM\_DEPTH)}, \cod{.INIT\_FILE(INIT\_FILE)} \\
+4  & \cod{control}   & \cod{control\_unit} & \cod{opcode}, \cod{funct3}, \cod{funct7b5} y banderas $\to$ control \\
+5  & \cod{rf}        & \cod{register\_file} & \cod{rs1}, \cod{rs2}, \cod{rd}, \cod{wd3 = result}, \cod{we = reg\_write} \\
+6  & \cod{ig}        & \cod{imm\_gen} & \cod{instr}, \cod{imm\_src} $\to$ \cod{imm\_ext} \\
+7  & \cod{mux\_a}     & \cod{mux2} & \cod{rd1} / \cod{pc\_actual} con \cod{alu\_src\_a} (solo \cod{auipc}) \\
+8  & \cod{mux\_b}     & \cod{mux2} & \cod{rd2} / \cod{imm\_ext} con \cod{alu\_src\_b} \\
+9  & \cod{alu\_i}     & \cod{alu} & \cod{src\_a}, \cod{src\_b} $\to$ \cod{alu\_result}, \cod{zero}, \cod{less}, \cod{less\_u} \\
+10 & \cod{dmem}      & \cod{data\_memory} & \cod{addr = alu\_result}, \cod{wd = rd2}, \cod{funct3} \emph{de la instrucci\'on} \\
+11 & \cod{mux\_res}   & \cod{mux4} & ALU / memoria / \cod{PC+4} / \cod{ImmExt} con \cod{result\_src} \\
+12 & \cod{add\_tgt}   & \cod{adder} & \cod{pc\_actual + imm\_ext} $\to$ \cod{pc\_plus\_imm} \\
+13 & \cod{mux\_jalr}  & \cod{mux2} & \cod{pc\_plus\_imm} / \cod{\{alu\_result[31:1], 1'b0\}} con \cod{jalr} \\
+14 & \cod{mux\_pc}    & \cod{mux2} & \cod{pc\_plus4} / \cod{pc\_target} con \cod{pc\_src} $\to$ \cod{pc\_next} \\
+\bottomrule
+\end{tabular}
+\caption{Las catorce instancias, en el orden sugerido por la plantilla.}
+\end{table}
+
+Tres detalles que suelen salir mal y c\'omo quedaron:
+\begin{itemize}
+\item \cod{jalr} pone a cero el bit 0 del destino: la entrada \cod{d1} de \cod{mux\_jalr} es
+  \cod{\{alu\_result[31:1], 1'b0\}}. El destino de \cod{jalr} lo calcula la ALU
+  ($\mathit{rs1}+\mathit{imm}$), no el sumador del inmediato.
+\item \cod{funct3} va directo de la instrucci\'on a la memoria de datos: no es una se\~nal de la unidad
+  de control. Por eso \cod{lb}, \cod{lh} y \cod{lw} tienen el mismo control.
+\item Los tres sumadores (la ALU, \cod{add\_pc4} y \cod{add\_tgt}) trabajan siempre, en todas las
+  instrucciones: se calcula todo y despu\'es se elige. En un monociclo no existe un ``despu\'es''
+  en el que se pueda reutilizar la ALU.
+\end{itemize}
+
+\begin{lstlisting}[language=SV,title={\small\ttfamily rtl/riscv\_monociclo.sv}]
+module riscv_monociclo #(
+    parameter int IMEM_DEPTH = 256,
+    parameter int DMEM_DEPTH = 256,
+    parameter     INIT_FILE  = ""
+)(
+    input logic clk,
+    input logic rst,
+    input logic en
+);
+
+    import riscv_pkg::*;
+
+    // -------------------------------------------------------------------------
+    // Cables del camino de datos
+    // -------------------------------------------------------------------------
+    logic [31:0] pc_actual, pc_plus4, pc_plus_imm, pc_target, pc_next;
+    logic [31:0] instr;
+    logic [31:0] rd1, rd2, imm_ext;
+    logic [31:0] src_a, src_b, alu_result;
+    logic [31:0] read_data, result;
+
+    // -------------------------------------------------------------------------
+    // Campos de la instruccion: cortes de instr, no son logica
+    // -------------------------------------------------------------------------
+    logic [6:0] opcode;
+    logic [2:0] funct3;
+    logic       funct7b5;
+    logic [4:0] rs1, rs2, rd;
+
+    assign opcode   = instr[6:0];
+    assign rd       = instr[11:7];
+    assign funct3   = instr[14:12];
+    assign rs1      = instr[19:15];
+    assign rs2      = instr[24:20];
+    assign funct7b5 = instr[30];
+
+    // -------------------------------------------------------------------------
+    // Senales de control y banderas de la ALU
+    // -------------------------------------------------------------------------
+    logic       reg_write, alu_src_a, alu_src_b, mem_write;
+    logic       branch, jump, jalr, pc_src;
+    logic [2:0] imm_src;
+    logic [1:0] result_src;
+    logic [3:0] alu_control;
+    logic       zero, less, less_u;
+
+    // -------------------------------------------------------------------------
+    // Las catorce instancias
+    // -------------------------------------------------------------------------
+
+    // 1. Contador de programa
+    pc registro_pc (
+        .clk     (clk),
+        .rst     (rst),
+        .en      (en),
+        .pc_next (pc_next),
+        .pc      (pc_actual)
+    );
+
+    // 2. Sumador PC + 4
+    adder add_pc4 (
+        .a (pc_actual),
+        .b (32'd4),
+        .y (pc_plus4)
+    );
+
+    // 3. Memoria de instrucciones
+    instruction_memory #(
+        .DEPTH     (IMEM_DEPTH),
+        .INIT_FILE (INIT_FILE)
+    ) imem (
+        .addr  (pc_actual),
+        .instr (instr)
+    );
+
+    // 4. Unidad de control
+    control_unit control (
+        .opcode      (opcode),
+        .funct3      (funct3),
+        .funct7b5    (funct7b5),
+        .zero        (zero),
+        .less        (less),
+        .less_u      (less_u),
+        .reg_write   (reg_write),
+        .imm_src     (imm_src),
+        .alu_src_a   (alu_src_a),
+        .alu_src_b   (alu_src_b),
+        .mem_write   (mem_write),
+        .result_src  (result_src),
+        .branch      (branch),
+        .jump        (jump),
+        .jalr        (jalr),
+        .alu_control (alu_control),
+        .pc_src      (pc_src)
+    );
+
+    // 5. Banco de registros (el testbench lo busca como "rf")
+    register_file rf (
+        .clk (clk),
+        .we  (reg_write),
+        .rs1 (rs1),
+        .rs2 (rs2),
+        .rd  (rd),
+        .wd3 (result),
+        .rd1 (rd1),
+        .rd2 (rd2)
+    );
+
+    // 6. Generador de inmediatos
+    imm_gen ig (
+        .instr   (instr),
+        .imm_src (imm_src),
+        .imm_ext (imm_ext)
+    );
+
+    // 7. Mux del operando A: rs1 o PC (auipc)
+    mux2 #(.W(32)) mux_a (
+        .d0  (rd1),
+        .d1  (pc_actual),
+        .sel (alu_src_a),
+        .y   (src_a)
+    );
+
+    // 8. Mux del operando B: rs2 o ImmExt
+    mux2 #(.W(32)) mux_b (
+        .d0  (rd2),
+        .d1  (imm_ext),
+        .sel (alu_src_b),
+        .y   (src_b)
+    );
+
+    // 9. ALU
+    alu alu_i (
+        .src_a       (src_a),
+        .src_b       (src_b),
+        .alu_control (alu_control),
+        .alu_result  (alu_result),
+        .zero        (zero),
+        .less        (less),
+        .less_u      (less_u)
+    );
+
+    // 10. Memoria de datos (el testbench la busca como "dmem")
+    data_memory #(
+        .DEPTH (DMEM_DEPTH)
+    ) dmem (
+        .clk    (clk),
+        .we     (mem_write),
+        .funct3 (funct3),
+        .addr   (alu_result),
+        .wd     (rd2),
+        .rd     (read_data)
+    );
+
+    // 11. Mux de lo que se escribe en rd
+    mux4 #(.W(32)) mux_res (
+        .d00 (alu_result),
+        .d01 (read_data),
+        .d10 (pc_plus4),
+        .d11 (imm_ext),
+        .sel (result_src),
+        .y   (result)
+    );
+
+    // 12. Sumador PC + ImmExt (destino de branch y jal)
+    adder add_tgt (
+        .a (pc_actual),
+        .b (imm_ext),
+        .y (pc_plus_imm)
+    );
+
+    // 13. Mux del destino: PC+ImmExt o (rs1+imm) con el bit 0 a cero (jalr)
+    mux2 #(.W(32)) mux_jalr (
+        .d0  (pc_plus_imm),
+        .d1  ({alu_result[31:1], 1'b0}),
+        .sel (jalr),
+        .y   (pc_target)
+    );
+
+    // 14. Mux del proximo PC
+    mux2 #(.W(32)) mux_pc (
+        .d0  (pc_plus4),
+        .d1  (pc_target),
+        .sel (pc_src),
+        .y   (pc_next)
+    );
+
+endmodule
+\end{lstlisting}
+
+
+% =====================================================================
+\section{Resultados de la simulaci\'on}\label{sec:resultados}
+% =====================================================================
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{@{}l l r r c@{}}
+\toprule
+\textbf{Orden} & \textbf{Qu\'e prueba} & \textbf{Pruebas} & \textbf{Errores} & \textbf{Veredicto} \\
+\midrule
+\cod{make basicos} & sumador, \cod{mux2} en 32 y 5 bits, \cod{mux4} & 12 & 0 & PASS \\
+\cod{make imm}     & los cinco formatos con el signo bien extendido & 10 & 0 & PASS \\
+\cod{make dmem}    & corte de direcci\'on, extensi\'on, carriles & 16 & 0 & PASS \\
+\cod{make control} & nueve filas, decodificador ALU, \cod{pc\_src} & 18 & 0 & PASS \\
+\cod{make cpu}     & \cod{humo.s}, \cod{completo.s}, \cod{bytes.s} & 30 & 0 & PASS \\
+\midrule
+\multicolumn{2}{@{}l}{\textbf{Total}} & \textbf{86} & \textbf{0} & \\
+\bottomrule
+\end{tabular}
+\caption{Salida de \cod{make all} con Icarus Verilog 12.}
+\end{table}
+
+\begin{lstlisting}[language={},numbers=none,title={\small\ttfamily make cpu (final de la salida)}]
+--------------------------------------------------
+pruebas: 30    errores: 0
+tb_cpu: PASS
+--------------------------------------------------
+\end{lstlisting}
+
+Durante \cod{make cpu} el simulador tambi\'en muestra el mensaje \emph{``[dmem] AVISO: acceso de
+palabra desalineado en 0x00000001''}. Lo genera el bloque de avisos que trae la plantilla de
+\cod{data\_memory.sv}, que se activa con \cod{funct3 = 010} aunque la instrucci\'on no acceda a
+memoria; aqu\'i corresponde a \cod{slt x8, x1, x2}, cuyo resultado de ALU es 1. No es un acceso real
+a memoria y no afecta el resultado.
+
+\textbf{Tres valores de \cod{completo.s} verificados a mano.}
+\begin{enumerate}
+\item \cod{x1 = 0x4C} y no 5. El \cod{jal ra, duplica} es la instrucci\'on 19 del programa, en la
+  direcci\'on $18\times 4 = 72 = \cod{0x48}$, y escribe $PC+4 = \cod{0x4C}$ en \cod{ra}, que \emph{es}
+  \cod{x1}. Por eso \cod{ra} es \emph{caller-saved}.
+\item \cod{x14 = 40}. Se carga \cod{x14 = 20}, \cod{duplica} hace \cod{add x14, x14, x14}
+  ($20+20 = 40$) y \cod{jalr x0, 0(ra)} vuelve a \cod{0x4C}.
+\item \cod{x15 = 1} detecta el error del t\'ermino $\mathit{op}[5]$.
+  Con el decodificador correcto, \cod{addi x15, x0, -1} deja $\cod{0xFFFFFFFF}$; despu\'es
+  \cod{sltu x15, x15, x1} compara $\cod{0xFFFFFFFF} < 5$ sin signo, que es falso, y deja 0; y
+  \cod{addi x15, x15, 1} deja 1. Con el error, el primer \cod{addi} se ejecuta como \cod{sub}:
+  $0 - (-1) = 1$; luego $1 < 5$ deja 1, y el \'ultimo \cod{addi} deja $\mathbf{2}$, as\'i que la fila
+  falla.
+\end{enumerate}
+
+\begin{respuesta}[Resultado final]
+$\boxed{\text{86 comprobaciones, 0 errores: el procesador RV32I monociclo ejecuta los tres programas.}}$
+\end{respuesta}
+
+
+\end{document}
